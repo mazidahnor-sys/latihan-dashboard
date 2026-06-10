@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maklumat Guru Penyelaras ICT</title>
+    
+    <!-- Memuatkan Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Memuatkan Phosphor Icons untuk ikon -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        /* --- GAYA UNTUK SKEUOMORPHISM --- */
+        :root {
+            --bg-color: #E0E5EC;
+            --shadow-light: rgba(255, 255, 255, 0.7);
+            --shadow-dark: rgba(163, 177, 198, 0.6);
+            --text-main: #4A5568;
+            --accent: #3182CE;
+        }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        .skeuo-bg {
+            background-color: var(--bg-color);
+        }
+        .skeuo-outer {
+            box-shadow: 9px 9px 16px var(--shadow-dark),
+                       -9px -9px 16px var(--shadow-light);
+            border-radius: 24px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .skeuo-inner {
+            box-shadow: inset 6px 6px 10px 0 var(--shadow-dark),
+                        inset -6px -6px 10px 0 var(--shadow-light);
+            background-color: var(--bg-color);
+            border-radius: 12px;
+            border: none;
+            outline: none;
+        }
+        .skeuo-button {
+            background-color: var(--bg-color);
+            box-shadow: 6px 6px 10px var(--shadow-dark),
+                       -6px -6px 10px var(--shadow-light);
+            transition: all 0.2s ease;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .skeuo-button:hover {
+            color: var(--accent);
+        }
+        .skeuo-button:active {
+            box-shadow: inset 4px 4px 8px var(--shadow-dark),
+                        inset -4px -4px 8px var(--shadow-light);
+        }
+        .skeuo-button-primary {
+            background: linear-gradient(145deg, #348cdb, #2c76b8);
+            color: white;
+            box-shadow: 5px 5px 10px var(--shadow-dark),
+                       -5px -5px 10px var(--shadow-light);
+            text-decoration: none;
+        }
+        .skeuo-button-primary:hover {
+            color: #f8fafc;
+        }
+        .skeuo-button-primary:active {
+            box-shadow: inset 4px 4px 8px rgba(0,0,0,0.3),
+                        inset -4px -4px 8px rgba(255,255,255,0.2);
+        }
+        
+        /* Penggayaan Scrollbar untuk jadual */
+        .custom-scrollbar::-webkit-scrollbar {
+            height: 10px;
+            width: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: var(--bg-color);
+            box-shadow: inset 2px 2px 5px var(--shadow-dark);
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        
+        /* Kelas Utiliti Sembunyi */
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="min-h-screen skeuo-bg p-4 md:p-8">
+    
+    <!-- BAHAGIAN Pengepala (HEADER) -->
+    <div class="flex flex-col md:flex-row justify-between items-center mb-8 gap-6">
+        <div class="text-center md:text-left">
+            <h1 class="text-2xl md:text-3xl font-extrabold text-slate-700 drop-shadow-sm mb-2">
+                MAKLUMAT GURU PENYELARAS ICT
+            </h1>
+            <p class="text-lg text-slate-500 font-medium">SEKOLAH-SEKOLAH DAERAH KUANTAN 2026</p>
+        </div>
+        
+        <a 
+            href="https://docs.google.com/forms/d/e/1FAIpQLScomOHO8AuIOi8zwogQdx_PH01ToDnTttrHHJxGzWyKbyJlMg/viewform" 
+            target="_blank" 
+            rel="noreferrer"
+            class="skeuo-button skeuo-button-primary px-6 py-3 flex items-center gap-2"
+        >
+            <i class="ph ph-arrow-square-out text-xl"></i>
+            Daftar Latihan Guru
+        </a>
+    </div>
+
+    <!-- Status Memuatkan -->
+    <div id="loading-state" class="flex justify-center items-center h-64 skeuo-outer">
+        <div class="animate-pulse flex flex-col items-center">
+            <div class="h-12 w-12 rounded-full border-4 border-blue-400 border-t-transparent animate-spin mb-4"></div>
+            <p class="text-slate-500 font-semibold">Memuat turun data Google Sheet...</p>
+        </div>
+    </div>
+
+    <!-- Status Ralat -->
+    <div id="error-state" class="hidden p-8 skeuo-outer text-center text-red-500 font-semibold bg-red-50/50">
+    </div>
+
+    <!-- Kandungan Utama Dashboard -->
+    <div id="dashboard-content" class="hidden grid-cols-1 gap-8">
+        
+        <!-- BENTO ROW 1: TAPISAN (FILTERS) -->
+        <div class="skeuo-outer p-6 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+            <div class="flex items-center gap-2 col-span-1 md:col-span-2 xl:col-span-4 text-slate-600 mb-2 font-bold">
+                <i class="ph ph-funnel text-xl"></i>
+                <h3>Tapisan Data (Filters)</h3>
+            </div>
+            
+            <div class="flex flex-col gap-2">
+                <label class="text-sm font-semibold text-slate-500">PPD</label>
+                <select id="filter-ppd" class="skeuo-inner p-3 text-slate-700 w-full">
+                    <option value="">Semua PPD</option>
+                </select>
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <label class="text-sm font-semibold text-slate-500">Tempat Bertugas</label>
+                <select id="filter-tempat" class="skeuo-inner p-3 text-slate-700 w-full">
+                    <option value="">Semua Sekolah/Tempat</option>
+                </select>
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <label class="text-sm font-semibold text-slate-500">Julat Tarikh (Mula)</label>
+                <div class="relative">
+                    <input type="date" id="filter-mula" class="skeuo-inner p-3 pl-10 text-slate-700 w-full" />
+                    <i class="ph ph-calendar absolute left-3 top-3.5 text-slate-400 text-lg"></i>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <label class="text-sm font-semibold text-slate-500">Julat Tarikh (Tamat)</label>
+                <div class="relative">
+                    <input type="date" id="filter-tamat" class="skeuo-inner p-3 pl-10 text-slate-700 w-full" />
+                    <i class="ph ph-calendar absolute left-3 top-3.5 text-slate-400 text-lg"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- BENTO ROW 2: KAD SKOR (SCORECARDS) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div class="skeuo-outer p-6 flex flex-col items-center justify-center text-center">
+                <div class="w-14 h-14 rounded-full skeuo-inner flex items-center justify-center text-blue-500 mb-4 text-3xl">
+                    <i class="ph ph-buildings"></i>
+                </div>
+                <h4 class="text-slate-500 font-semibold mb-1">Jumlah Sekolah / Tempat</h4>
+                <p id="score-sekolah" class="text-4xl font-extrabold text-slate-700">0</p>
+            </div>
+            
+            <div class="skeuo-outer p-6 flex flex-col items-center justify-center text-center">
+                <div class="w-14 h-14 rounded-full skeuo-inner flex items-center justify-center text-green-500 mb-4 text-3xl">
+                    <i class="ph ph-users"></i>
+                </div>
+                <h4 class="text-slate-500 font-semibold mb-1">Jumlah Guru Penyelaras</h4>
+                <p id="score-guru" class="text-4xl font-extrabold text-slate-700">0</p>
+            </div>
+
+            <div class="skeuo-outer p-6 flex flex-col items-center justify-center text-center">
+                <div class="w-14 h-14 rounded-full skeuo-inner flex items-center justify-center text-purple-500 mb-4 text-3xl">
+                    <i class="ph ph-laptop"></i>
+                </div>
+                <h4 class="text-slate-500 font-semibold mb-1">Jumlah Peranti Guru / PDP</h4>
+                <p id="score-peranti" class="text-4xl font-extrabold text-slate-700">0</p>
+            </div>
+        </div>
+
+        <!-- BENTO ROW 3: JADUAL DATA -->
+        <div class="skeuo-outer p-6 md:p-8 flex flex-col">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+                <h3 class="text-xl font-bold text-slate-700 flex items-center gap-2">
+                    <i class="ph ph-graduation-cap text-blue-500 text-2xl"></i>
+                    Rekod Guru & Peranti
+                </h3>
+                
+                <button id="btn-export" class="skeuo-button px-5 py-2.5 text-slate-600 flex items-center gap-2 text-sm">
+                    <i class="ph ph-download-simple text-lg"></i>
+                    Muat Turun Excel (CSV)
+                </button>
+            </div>
+
+            <div class="skeuo-inner p-2 overflow-hidden rounded-2xl">
+                <div class="overflow-x-auto custom-scrollbar rounded-xl max-h-[500px]">
+                    <table class="w-full text-left border-collapse min-w-max">
+                        <thead class="sticky top-0 bg-[#e0e5ec] z-10">
+                            <tr id="table-head">
+                                <!-- Pengepala jadual akan dimasukkan melalui JS -->
+                            </tr>
+                        </thead>
+                        <tbody id="table-body">
+                            <!-- Data jadual akan dimasukkan melalui JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div id="record-count" class="mt-4 text-sm text-slate-500 text-right">
+                Papar 0 daripada 0 rekod.
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // --- PEMBOLEH UBAH GLOBAL ---
+    let allData = [];
+    let headers = [];
+    let filteredData = [];
+    const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTwcg1oWu559UbLlGnTgoxxnS_3a0oRmpBOyHB_9s-Xi7ltDtXF7jg3CTvWaoyreA/pub?output=csv";
+
+    // --- FUNGSI PARSER CSV ASAS ---
+    function parseCSV(str) {
+        const result = [];
+        let row = [];
+        let col = '';
+        let inQuotes = false;
+        for (let i = 0; i < str.length; i++) {
+            let char = str[i];
+            if (char === '"' && str[i + 1] === '"') {
+                col += '"';
+                i++;
+            } else if (char === '"') {
+                inQuotes = !inQuotes;
+            } else if (char === ',' && !inQuotes) {
+                row.push(col.trim());
+                col = '';
+            } else if (char === '\n' && !inQuotes) {
+                row.push(col.trim());
+                result.push(row);
+                row = [];
+                col = '';
+            } else if (char !== '\r') {
+                col += char;
+            }
+        }
+        if (col || row.length > 0) {
+            row.push(col.trim());
+            result.push(row);
+        }
+        return result;
+    }
+
+    // --- FUNGSI MEMUAT TURUN DATA ---
+    async function fetchData() {
+        try {
+            const response = await fetch(CSV_URL);
+            if (!response.ok) throw new Error("Rangkaian bermasalah semasa memuat turun data.");
+            
+            const csvText = await response.text();
+            const parsed = parseCSV(csvText);
+            
+            if (parsed.length > 0) {
+                headers = parsed[0];
+                
+                allData = parsed.slice(1).map(row => {
+                    let obj = {};
+                    headers.forEach((h, i) => {
+                        obj[h] = row[i] || '';
+                    });
+                    return obj;
+                }).filter(row => Object.values(row).some(val => val !== '')); // Buang baris kosong
+            }
+
+            // Kemas kini UI selepas berjaya
+            document.getElementById('loading-state').classList.add('hidden');
+            document.getElementById('dashboard-content').classList.remove('hidden');
+            document.getElementById('dashboard-content').classList.add('grid');
+            
+            initDashboard();
+
+        } catch (err) {
+            console.error(err);
+            document.getElementById('loading-state').classList.add('hidden');
+            const errorDiv = document.getElementById('error-state');
+            errorDiv.classList.remove('hidden');
+            errorDiv.innerText = "Gagal memuat turun data dari Google Sheet. Sila pastikan pautan diterbitkan (published) dan boleh diakses.";
+        }
+    }
+
+    // --- INIT DASHBOARD ---
+    function initDashboard() {
+        renderTableHeaders();
+        populateDropdowns();
+        applyFilters(); // Menapis dan melukis jadual pertama kali
+    }
+
+    // --- MENGISI PILIHAN DROPDOWN ---
+    function populateDropdowns() {
+        const uniquePPD = [...new Set(allData.map(item => item['PPD']).filter(Boolean))];
+        const uniqueTempat = [...new Set(allData.map(item => item['NAMA SEKOLAH'] || item['TEMPAT BERTUGAS']).filter(Boolean))];
+
+        const selectPPD = document.getElementById('filter-ppd');
+        uniquePPD.forEach(ppd => {
+            let opt = document.createElement('option');
+            opt.value = ppd;
+            opt.textContent = ppd;
+            selectPPD.appendChild(opt);
+        });
+
+        const selectTempat = document.getElementById('filter-tempat');
+        uniqueTempat.forEach(tpt => {
+            let opt = document.createElement('option');
+            opt.value = tpt;
+            opt.textContent = tpt;
+            selectTempat.appendChild(opt);
+        });
+    }
+
+    // --- MENAPIS DATA DAN MENGIRA METRIK ---
+    function applyFilters() {
+        const filterPPD = document.getElementById('filter-ppd').value;
+        const filterTempat = document.getElementById('filter-tempat').value;
+        const startDate = document.getElementById('filter-mula').value;
+        const endDate = document.getElementById('filter-tamat').value;
+
+        // Mencari kunci untuk tarikh (jika ada perkataan MULA atau TAMAT)
+        const mulaKey = headers.find(h => h.toUpperCase().includes('MULA'));
+        const tamatKey = headers.find(h => h.toUpperCase().includes('TAMAT'));
+
+        filteredData = allData.filter(item => {
+            let match = true;
+            
+            if (filterPPD && item['PPD'] !== filterPPD) match = false;
+            
+            const namaSekolah = item['NAMA SEKOLAH'] || item['TEMPAT BERTUGAS'];
+            if (filterTempat && namaSekolah !== filterTempat) match = false;
+
+            if (startDate && mulaKey && item[mulaKey]) {
+                if (new Date(item[mulaKey]) < new Date(startDate)) match = false;
+            }
+            
+            if (endDate && tamatKey && item[tamatKey]) {
+                if (new Date(item[tamatKey]) > new Date(endDate)) match = false;
+            }
+
+            return match;
+        });
+
+        updateScorecards();
+        renderTableData();
+    }
+
+    // --- MENGEMASKINI KAD SKOR ---
+    function updateScorecards() {
+        const setSekolah = new Set();
+        const setGuru = new Set();
+        let totalPeranti = 0;
+
+        filteredData.forEach(d => {
+            if (d['KOD SEKOLAH'] || d['NAMA SEKOLAH']) setSekolah.add(d['KOD SEKOLAH'] || d['NAMA SEKOLAH']);
+            if (d['NAMA GURU PENYELARAS ICT']) setGuru.add(d['NAMA GURU PENYELARAS ICT']);
+            
+            const val = parseInt(d['PERANTI GURU'] || d['PDP'], 10);
+            if (!isNaN(val)) totalPeranti += val;
+        });
+
+        document.getElementById('score-sekolah').innerText = setSekolah.size;
+        document.getElementById('score-guru').innerText = setGuru.size;
+        document.getElementById('score-peranti').innerText = totalPeranti;
+        document.getElementById('record-count').innerText = `Papar ${filteredData.length} daripada ${allData.length} rekod.`;
+    }
+
+    // --- MELUKIS JADUAL ---
+    function renderTableHeaders() {
+        const theadRow = document.getElementById('table-head');
+        let html = '<th class="p-4 font-semibold text-sm text-slate-600 border-b border-slate-300">#</th>';
+        headers.forEach(h => {
+            html += `<th class="p-4 font-semibold text-sm text-slate-600 border-b border-slate-300 whitespace-nowrap">${escapeHTML(h)}</th>`;
+        });
+        theadRow.innerHTML = html;
+    }
+
+    function renderTableData() {
+        const tbody = document.getElementById('table-body');
+        
+        if (filteredData.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="${headers.length + 1}" class="p-10 text-center text-slate-500 font-medium">Tiada rekod dijumpai berdasarkan tapisan (filter) anda.</td></tr>`;
+            return;
+        }
+
+        let html = '';
+        filteredData.forEach((row, index) => {
+            html += `<tr class="border-b border-slate-200/50 hover:bg-slate-100/30 transition-colors">
+                        <td class="p-4 text-sm text-slate-500">${index + 1}</td>`;
+            headers.forEach(h => {
+                const cellValue = row[h] || '-';
+                html += `<td class="p-4 text-sm text-slate-600 whitespace-nowrap">${escapeHTML(cellValue.toString())}</td>`;
+            });
+            html += `</tr>`;
+        });
+        tbody.innerHTML = html;
+    }
+
+    // Fungsi utiliti untuk mengelakkan isu HTML injection
+    function escapeHTML(str) {
+        return str.replace(/[&<>'"]/g, 
+            tag => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                "'": '&#39;',
+                '"': '&quot;'
+            }[tag] || tag)
+        );
+    }
+
+    // --- EKSKPORT KE EXCEL (CSV) ---
+    function exportToExcel() {
+        if (filteredData.length === 0) return;
+        
+        const exportHeaders = headers.length > 0 ? headers : [
+            "PDP", "PERANTI GURU", "PPD", "KOD SEKOLAH", "NAMA SEKOLAH", "PDT", 
+            "NAMA GURU PENYELARAS ICT", "GRED", "EMEL", "NO TELEFON", "STATUS", 
+            "NAMA PTIS SELIAAN", "EMAIL"
+        ];
+
+        let csvContent = exportHeaders.join(",") + "\n";
+        
+        filteredData.forEach(row => {
+            const rowData = exportHeaders.map(header => {
+                let val = row[header] || "";
+                val = val.toString().replace(/"/g, '""'); // Escape double quotes
+                if (val.search(/("|,|\n)/g) >= 0) {
+                    val = `"${val}"`; // Wrap in double quotes jika ada koma atau baris baru
+                }
+                return val;
+            });
+            csvContent += rowData.join(",") + "\n";
+        });
+
+        const blob = new Blob(["\ufeff", csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        link.setAttribute("href", url);
+        link.setAttribute("download", "Maklumat_Guru_Penyelaras_ICT_Kuantan.csv");
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    // --- EVENT LISTENERS ---
+    document.addEventListener("DOMContentLoaded", () => {
+        fetchData();
+        
+        // Listeners untuk Tapisan
+        document.getElementById('filter-ppd').addEventListener('change', applyFilters);
+        document.getElementById('filter-tempat').addEventListener('change', applyFilters);
+        document.getElementById('filter-mula').addEventListener('change', applyFilters);
+        document.getElementById('filter-tamat').addEventListener('change', applyFilters);
+        
+        // Listener untuk Eksport
+        document.getElementById('btn-export').addEventListener('click', exportToExcel);
+    });
+
+</script>
+</body>
+</html>
